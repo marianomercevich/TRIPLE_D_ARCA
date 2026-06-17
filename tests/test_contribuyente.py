@@ -9,7 +9,9 @@ def test_get_contribuyente_success(client):
     assert response.status_code == 200
     body = response.json()
     assert body["cuit"] == "20111111112"
-    assert body["data"]["razonSocial"] == "EMPRESA TEST SA"
+    assert body["data"]["persona"]["razonSocial"] == "EMPRESA TEST SA"
+    assert body["fiscal"]["condicion_iva"] == "IVA Responsable Inscripto"
+    assert body["fiscal"]["impuestos"][0]["idImpuesto"] == 30
 
 
 def test_get_contribuyente_normalizes_cuit(client):
@@ -44,6 +46,17 @@ def test_get_contribuyente_afip_error(mock_afip: MagicMock, client: TestClient):
 
     assert response.status_code == 500
     assert "AFIP no disponible" in response.json()["message"]
+
+
+def test_get_contribuyente_fiscal_error(mock_afip: MagicMock, client: TestClient):
+    mock_afip.RegisterInscriptionProof.getTaxpayerDetails.side_effect = RuntimeError(
+        "Constancia no disponible"
+    )
+
+    response = client.get("/api/contribuyente/20111111112")
+
+    assert response.status_code == 500
+    assert response.json()["error"] == "Error en la consulta fiscal"
 
 
 def test_openapi_docs_available(client):

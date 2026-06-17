@@ -3,7 +3,8 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, HTTPException
 
 from afip_padron_ms.afip_client import get_afip_client
-from afip_padron_ms.schemas import ContribuyenteResponse, ErrorResponse
+from afip_padron_ms.fiscal import build_fiscal_summary
+from afip_padron_ms.schemas import ContribuyenteResponse, ErrorResponse, FiscalResponse
 from afip_padron_ms.utils import is_valid_cuit, normalize_cuit
 
 router = APIRouter(prefix="/api/contribuyente", tags=["contribuyente"])
@@ -18,7 +19,10 @@ router = APIRouter(prefix="/api/contribuyente", tags=["contribuyente"])
         500: {"model": ErrorResponse},
     },
     summary="Consultar contribuyente por CUIT",
-    description="Obtiene los datos del padron ARCA (alcance 13) para el CUIT indicado.",
+    description=(
+        "Obtiene datos del padron ARCA (alcance 13) y la constancia de inscripcion "
+        "con condicion frente al IVA para el CUIT indicado."
+    ),
 )
 def get_contribuyente(
     cuit: str,
@@ -35,8 +39,10 @@ def get_contribuyente(
             },
         )
 
+    cuit_int = int(normalized)
+
     try:
-        persona = afip.RegisterScopeThirteen.getTaxpayerDetails(int(normalized))
+        padron = afip.RegisterScopeThirteen.getTaxpayerDetails(cuit_int)
     except Exception as exc:
         raise HTTPException(
             status_code=500,
@@ -46,7 +52,7 @@ def get_contribuyente(
             },
         ) from exc
 
-    if not persona:
+    if not padron:
         raise HTTPException(
             status_code=404,
             detail={
@@ -55,4 +61,30 @@ def get_contribuyente(
             },
         )
 
-    return ContribuyenteResponse(cuit=normalized, data=persona)
+    try:
+        constancia = afip.RegisterInscriptionProof.getTaxpayerDetails(cuit_int)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500,
+            detail={
+                "error": "Error en la consulta fiscal",
+                "message": str(exc),
+            },
+        ) from exc
+
+    if not constancia:
+        raise HTTPException(
+            status_code=404,
+            detail={
+                "error": "No encontrado",
+                "message": f"No existe constancia de inscripcion para CUIT {normalized}",
+            },
+        )
+
+    fiscal = build_fiscal_summary(constancia)
+
+    return ContribuyenteResponse(
+        cuit=normalized,
+        data=padron,
+        fiscal=FiscalResponse(**fiscal),
+    )

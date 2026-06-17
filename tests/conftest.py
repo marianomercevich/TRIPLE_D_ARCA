@@ -11,9 +11,29 @@ from afip_padron_ms.main import app
 def mock_afip() -> MagicMock:
     client = MagicMock()
     client.RegisterScopeThirteen.getTaxpayerDetails.return_value = {
-        "idPersona": 20111111112,
-        "razonSocial": "EMPRESA TEST SA",
-        "tipoPersona": "JURIDICA",
+        "metadata": {"fechaHora": "2026-01-01T00:00:00.000Z"},
+        "persona": {
+            "idPersona": 20111111112,
+            "razonSocial": "EMPRESA TEST SA",
+            "tipoPersona": "JURIDICA",
+        },
+    }
+    client.RegisterInscriptionProof.getTaxpayerDetails.return_value = {
+        "datosGenerales": {
+            "idPersona": 20111111112,
+            "razonSocial": "EMPRESA TEST SA",
+            "tipoPersona": "JURIDICA",
+            "estadoClave": "ACTIVO",
+        },
+        "datosRegimenGeneral": {
+            "impuesto": [
+                {
+                    "idImpuesto": 30,
+                    "descripcionImpuesto": "IVA",
+                    "estadoImpuesto": "AC",
+                }
+            ]
+        },
     }
     return client
 

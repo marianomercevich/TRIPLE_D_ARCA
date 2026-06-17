@@ -1,6 +1,11 @@
 # afip-padron-ms
 
-Microservicio en **Python / FastAPI** para consultar datos de contribuyentes en ARCA usando **AfipSDK** y el web service **Padron A13**.
+Microservicio en **Python / FastAPI** para consultar datos de contribuyentes en ARCA usando **AfipSDK**.
+
+Cada consulta combina:
+
+- **Padron A13** (`ws_sr_padron_a13`): datos del contribuyente, domicilio y actividad
+- **Constancia de inscripcion** (`ws_sr_constancia_inscripcion`): impuestos y condicion frente al IVA
 
 Pensado para:
 
@@ -19,7 +24,7 @@ Pensado para:
 
 - Python 3.11+
 - Cuenta en [afipsdk.com](https://afipsdk.com) con `access_token`
-- Certificado y clave privada de ARCA autorizados para **ws_sr_padron_a13** (produccion)
+- Certificado y clave privada de ARCA autorizados para **ws_sr_padron_a13** y **ws_sr_constancia_inscripcion** (produccion)
 
 En modo desarrollo podes usar el CUIT de prueba `20409378472` sin certificado.
 
@@ -70,7 +75,7 @@ python -m afip_padron_ms.main
 | Metodo | Ruta | Descripcion |
 |--------|------|-------------|
 | GET | `/health` | Health check |
-| GET | `/api/contribuyente/{cuit}` | Consulta padron por CUIT |
+| GET | `/api/contribuyente/{cuit}` | Padron A13 + constancia fiscal por CUIT |
 | GET | `/docs` | Swagger UI (util para agentes) |
 | GET | `/openapi.json` | Esquema OpenAPI |
 
@@ -84,8 +89,23 @@ Respuesta exitosa:
 
 ```json
 {
-  "cuit": "20111111112",
-  "data": { "...": "datos del contribuyente segun ARCA" }
+  "cuit": "30645160394",
+  "data": {
+    "metadata": { "fechaHora": "...", "servidor": "..." },
+    "persona": {
+      "razonSocial": "INSTITUTO DE LA SAGRADA FAMILIA DE NAZARETH I. C.",
+      "tipoPersona": "JURIDICA",
+      "domicilio": [{ "direccion": "CONESA 1070", "tipoDomicilio": "FISCAL" }]
+    }
+  },
+  "fiscal": {
+    "condicion_iva": "IVA Sujeto Exento",
+    "impuestos": [
+      { "idImpuesto": 32, "descripcionImpuesto": "IVA EXENTO", "estadoImpuesto": "AC" }
+    ],
+    "categoria_monotributo": null,
+    "data": { "...": "constancia de inscripcion completa de ARCA" }
+  }
 }
 ```
 
@@ -113,8 +133,8 @@ AFIP_PRODUCTION=true
 
 ## Integracion
 
-- **Odoo**: llamar `GET /api/contribuyente/{cuit}` desde un modulo o job y mapear `data` a los campos del partner.
-- **Agente**: usar `/openapi.json` o `/docs` para descubrir el contrato de la API.
+- **Cliente externo / agente**: usar `GET /api/contribuyente/{cuit}` y mapear `data` + `fiscal.condicion_iva`.
+- **OpenAPI**: `/openapi.json` o `/docs` para descubrir el contrato de la API.
 
 ## Notas
 
