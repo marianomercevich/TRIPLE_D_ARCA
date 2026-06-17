@@ -1,0 +1,13 @@
+{
+  "name": "afip-padron-ms",
+  "private": true,
+  "packageManager": "pnpm@10.12.1",
+  "scripts": {
+    "prepare": "husky",
+    "lint": "python -m ruff check . && python -m ruff format --check .",
+    "test": "python -m pytest"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7"
+  }
+}
