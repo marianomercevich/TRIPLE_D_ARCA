@@ -36,8 +36,8 @@ def infer_condicion_iva(impuestos: list[dict]) -> str:
 
 
 def show(cuit: int) -> None:
-    afip = create_afip_client()
-    data = afip.RegisterInscriptionProof.getTaxpayerDetails(cuit)
+    arca = create_afip_client()
+    data = arca.get_constancia(cuit)
 
     if not data:
         print(f"Sin datos para CUIT {cuit}")

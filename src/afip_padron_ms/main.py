@@ -5,7 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from afip_padron_ms import __version__
-from afip_padron_ms.routes import contribuyente_router
+from afip_padron_ms.routes import comprobantes_router, constataciones_router, contribuyente_router
 from afip_padron_ms.schemas import ErrorResponse, HealthResponse
 
 logger = logging.getLogger(__name__)
@@ -13,13 +13,16 @@ logger = logging.getLogger(__name__)
 app = FastAPI(
     title="afip-padron-ms",
     description=(
-        "Microservicio para consultar datos de contribuyentes en ARCA (Padron A13). "
-        "Pensado para integracion con Odoo o agentes externos via API REST."
+        "Gateway ARCA consumible (WSAA + SOAP). Sin UI: el sitio/ERP llama esta API. "
+        "Incluye padron/constancia, facturacion WSFE (A/B/C + NC/ND) y constatacion WSCDC. "
+        "Autenticacion: header X-API-Key o Authorization Bearer."
     ),
     version=__version__,
 )
 
 app.include_router(contribuyente_router)
+app.include_router(comprobantes_router)
+app.include_router(constataciones_router)
 
 
 @app.get("/health", response_model=HealthResponse, tags=["health"])

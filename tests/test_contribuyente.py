@@ -3,8 +3,8 @@ from unittest.mock import MagicMock
 from fastapi.testclient import TestClient
 
 
-def test_get_contribuyente_success(client):
-    response = client.get("/api/contribuyente/20111111112")
+def test_get_contribuyente_success(client, api_headers):
+    response = client.get("/api/contribuyente/20111111112", headers=api_headers)
 
     assert response.status_code == 200
     body = response.json()
@@ -14,49 +14,51 @@ def test_get_contribuyente_success(client):
     assert body["fiscal"]["impuestos"][0]["idImpuesto"] == 30
 
 
-def test_get_contribuyente_normalizes_cuit(client):
-    response = client.get("/api/contribuyente/20-11111111-2")
+def test_get_contribuyente_normalizes_cuit(client, api_headers):
+    response = client.get("/api/contribuyente/20-11111111-2", headers=api_headers)
 
     assert response.status_code == 200
     assert response.json()["cuit"] == "20111111112"
 
 
-def test_get_contribuyente_invalid_cuit(client):
-    response = client.get("/api/contribuyente/123")
+def test_get_contribuyente_invalid_cuit(client, api_headers):
+    response = client.get("/api/contribuyente/123", headers=api_headers)
 
     assert response.status_code == 400
     assert response.json()["error"] == "CUIT invalido"
 
 
-def test_get_contribuyente_not_found(mock_afip: MagicMock, client: TestClient):
-    mock_afip.RegisterScopeThirteen.getTaxpayerDetails.return_value = None
+def test_get_contribuyente_not_found(mock_afip: MagicMock, client: TestClient, api_headers):
+    mock_afip.get_padron.return_value = None
 
-    response = client.get("/api/contribuyente/20999999994")
+    response = client.get("/api/contribuyente/20999999994", headers=api_headers)
 
     assert response.status_code == 404
     assert response.json()["error"] == "No encontrado"
 
 
-def test_get_contribuyente_afip_error(mock_afip: MagicMock, client: TestClient):
-    mock_afip.RegisterScopeThirteen.getTaxpayerDetails.side_effect = RuntimeError(
-        "AFIP no disponible"
-    )
+def test_get_contribuyente_afip_error(mock_afip: MagicMock, client: TestClient, api_headers):
+    mock_afip.get_padron.side_effect = RuntimeError("ARCA no disponible")
 
-    response = client.get("/api/contribuyente/20111111112")
+    response = client.get("/api/contribuyente/20111111112", headers=api_headers)
 
     assert response.status_code == 500
-    assert "AFIP no disponible" in response.json()["message"]
+    assert "ARCA no disponible" in response.json()["message"]
 
 
-def test_get_contribuyente_fiscal_error(mock_afip: MagicMock, client: TestClient):
-    mock_afip.RegisterInscriptionProof.getTaxpayerDetails.side_effect = RuntimeError(
-        "Constancia no disponible"
-    )
+def test_get_contribuyente_fiscal_error(mock_afip: MagicMock, client: TestClient, api_headers):
+    mock_afip.get_constancia.side_effect = RuntimeError("Constancia no disponible")
 
-    response = client.get("/api/contribuyente/20111111112")
+    response = client.get("/api/contribuyente/20111111112", headers=api_headers)
 
     assert response.status_code == 500
     assert response.json()["error"] == "Error en la consulta fiscal"
+
+
+def test_get_contribuyente_requires_api_key(client):
+    response = client.get("/api/contribuyente/20111111112")
+
+    assert response.status_code == 401
 
 
 def test_openapi_docs_available(client):
@@ -64,3 +66,7 @@ def test_openapi_docs_available(client):
 
     assert response.status_code == 200
     assert response.json()["info"]["title"] == "afip-padron-ms"
+    paths = response.json()["paths"]
+    assert "/api/comprobantes" in paths
+    assert "/api/constataciones" in paths
+    assert "/api/puntos-venta" in paths

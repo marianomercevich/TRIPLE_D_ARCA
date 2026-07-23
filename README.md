@@ -1,113 +1,110 @@
 # afip-padron-ms
 
-Microservicio en **Python / FastAPI** para consultar datos de contribuyentes en ARCA usando **AfipSDK**.
+Gateway **ARCA consumible** (Python / FastAPI). Sin front ni back de sitio: solo la API
+que un ERP, agente u otro backend llama para operar web services de ARCA.
 
-Cada consulta combina:
+Incluye:
 
-- **Padron A13** (`ws_sr_padron_a13`): datos del contribuyente, domicilio y actividad
-- **Constancia de inscripcion** (`ws_sr_constancia_inscripcion`): impuestos y condicion frente al IVA
+- **Padron A13 + Constancia** — datos y condicion IVA de un CUIT
+- **WSFE** — Facturas A/B/C y notas de credito/debito + puntos de venta
+- **WSCDC** — Constatacion de comprobantes (CAE/CAEA)
 
-Pensado para:
-
-- Inyectar datos de un CUIT en **Odoo** (u otro ERP)
-- Exponer una API REST que un **agente** pueda consumir (OpenAPI en `/docs`)
+Modelo multi-cliente: **delegacion ARCA**. Un certificado del proveedor; el cliente
+(ej. Juan) delega el WS en Administrador de Relaciones.
 
 ## Stack
 
 - FastAPI + Uvicorn
+- `cryptography` (CMS WSAA) + `zeep` (SOAP)
 - Pytest + Ruff
 - Docker
-- Husky (pre-commit)
-- GitHub Actions
 
 ## Requisitos
 
 - Python 3.11+
-- Cuenta en [afipsdk.com](https://afipsdk.com) con `access_token`
-- Certificado y clave privada de ARCA autorizados para **ws_sr_padron_a13** y **ws_sr_constancia_inscripcion** (produccion)
+- Certificado ARCA del proveedor autorizado para los WS que expongas
+- `API_KEY` para autenticar consumidores
 
-En modo desarrollo podes usar el CUIT de prueba `20409378472` sin certificado.
-
-## Setup local
+## Setup
 
 ```bash
 cd afip-padron-ms
-
 python -m venv .venv
-# Windows
-.venv\Scripts\activate
-# Linux/macOS
-source .venv/bin/activate
-
+.venv\Scripts\activate   # Windows
 pip install -e ".[dev]"
-cp .env.example .env
-# Windows: copy .env.example .env
+copy .env.example .env
 ```
 
-Completar `.env` y, si corresponde, colocar cert/key en `certs/`:
+Completar `.env` (`API_KEY`, `AFIP_CUIT`, cert/key) y colocar:
 
 ```
-certs/
-  cert.crt
-  key.key
+certs/cert.crt
+certs/key.key
 ```
-
-### Husky (hooks de git)
-
-```bash
-pnpm install
-```
-
-El hook `pre-commit` ejecuta Ruff y Pytest antes de cada commit.
 
 ## Uso
 
 ```bash
-# desarrollo con recarga
 uvicorn afip_padron_ms.main:app --reload --port 3000
-
-# o
-python -m afip_padron_ms.main
 ```
+
+### Auth
+
+Todas las rutas `/api/*` requieren:
+
+```
+X-API-Key: <API_KEY>
+```
+
+o `Authorization: Bearer <API_KEY>`.
+
+`/health`, `/docs` y `/openapi.json` son publicos.
 
 ### Endpoints
 
 | Metodo | Ruta | Descripcion |
 |--------|------|-------------|
 | GET | `/health` | Health check |
-| GET | `/api/contribuyente/{cuit}` | Padron A13 + constancia fiscal por CUIT |
-| GET | `/docs` | Swagger UI (util para agentes) |
-| GET | `/openapi.json` | Esquema OpenAPI |
+| GET | `/api/contribuyente/{cuit}` | Padron A13 + constancia fiscal |
+| POST | `/api/comprobantes` | Solicitar CAE (Factura / NC / ND) |
+| GET | `/api/comprobantes/{tipo}/{ptoVta}/{nro}?cuit_emisor=` | Consultar comprobante |
+| GET | `/api/comprobantes/ultimo/{tipo}/{ptoVta}?cuit_emisor=` | Ultimo nro autorizado |
+| GET | `/api/puntos-venta?cuit_emisor=` | Puntos de venta WSFE |
+| POST | `/api/constataciones` | Constatar comprobante (WSCDC) |
+| GET | `/docs` | Swagger |
+| GET | `/openapi.json` | OpenAPI |
 
-### Ejemplo
+### Ejemplo padron
 
 ```bash
-curl http://localhost:3000/api/contribuyente/20111111112
+curl -H "X-API-Key: change-me" http://localhost:3000/api/contribuyente/30645160394
 ```
 
-Respuesta exitosa:
+### Ejemplo factura C (cuit_emisor delegado)
 
-```json
-{
-  "cuit": "30645160394",
-  "data": {
-    "metadata": { "fechaHora": "...", "servidor": "..." },
-    "persona": {
-      "razonSocial": "INSTITUTO DE LA SAGRADA FAMILIA DE NAZARETH I. C.",
-      "tipoPersona": "JURIDICA",
-      "domicilio": [{ "direccion": "CONESA 1070", "tipoDomicilio": "FISCAL" }]
-    }
-  },
-  "fiscal": {
-    "condicion_iva": "IVA Sujeto Exento",
-    "impuestos": [
-      { "idImpuesto": 32, "descripcionImpuesto": "IVA EXENTO", "estadoImpuesto": "AC" }
-    ],
-    "categoria_monotributo": null,
-    "data": { "...": "constancia de inscripcion completa de ARCA" }
-  }
-}
+```bash
+curl -X POST http://localhost:3000/api/comprobantes ^
+  -H "X-API-Key: change-me" -H "Content-Type: application/json" ^
+  -d "{\"cuit_emisor\":\"20111111112\",\"cbteTipo\":11,\"ptoVta\":1,\"concepto\":1,\"docTipo\":99,\"docNro\":0,\"cbteFch\":\"20260722\",\"impTotal\":1210,\"impNeto\":1000,\"impIVA\":210,\"iva\":[{\"id\":5,\"baseImp\":1000,\"importe\":210}]}"
 ```
+
+Si omitis `cbteDesde`/`cbteHasta`, el MS consulta el ultimo autorizado y usa el siguiente.
+
+### Tipos de comprobante soportados
+
+| Codigo | Tipo |
+|--------|------|
+| 1 / 6 / 11 | Factura A / B / C |
+| 2 / 7 / 12 | Nota de Debito A / B / C |
+| 3 / 8 / 13 | Nota de Credito A / B / C |
+
+Para NC/ND enviar `cbtesAsoc` con el comprobante asociado.
+
+## Flujo para un cliente (Juan)
+
+1. Juan delega `wsfe` (y lo que haga falta) a tu CUIT en ARCA
+2. Vos vinculas ese CUIT a tu certificado
+3. El sitio llama `POST /api/comprobantes` con `cuit_emisor` de Juan
 
 ## Docker
 
@@ -115,7 +112,7 @@ Respuesta exitosa:
 docker compose up --build
 ```
 
-## Calidad de codigo
+## Calidad
 
 ```bash
 ruff check .
@@ -123,20 +120,8 @@ ruff format .
 pytest
 ```
 
-## Homologacion vs produccion
-
-Por defecto usa homologacion (`AFIP_PRODUCTION=false`). Cuando estes listo:
-
-```
-AFIP_PRODUCTION=true
-```
-
-## Integracion
-
-- **Cliente externo / agente**: usar `GET /api/contribuyente/{cuit}` y mapear `data` + `fiscal.condicion_iva`.
-- **OpenAPI**: `/openapi.json` o `/docs` para descubrir el contrato de la API.
-
 ## Notas
 
-- Las credenciales (token, cert, key) quedan solo en el servidor; el cliente solo envia el CUIT.
-- Este MS usa el paquete Python `afip.py` de AfipSDK.
+- Homologacion: `AFIP_PRODUCTION=false`. Produccion: `true`.
+- Tickets WSAA en `AFIP_TA_CACHE_DIR` (default `./.cache/ta`).
+- No se usan automatizaciones con clave fiscal ni AfipSDK.

@@ -4,13 +4,33 @@ import pytest
 from fastapi.testclient import TestClient
 
 from afip_padron_ms.afip_client import get_afip_client
+from afip_padron_ms.config import get_settings
 from afip_padron_ms.main import app
+
+API_KEY = "test-api-key"
+
+
+@pytest.fixture(autouse=True)
+def _settings_env(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("API_KEY", API_KEY)
+    monkeypatch.setenv("AFIP_CUIT", "20111111112")
+    monkeypatch.setenv("AFIP_CERT_PATH", "./certs/cert.crt")
+    monkeypatch.setenv("AFIP_KEY_PATH", "./certs/key.key")
+    monkeypatch.setenv("AFIP_PRODUCTION", "false")
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
+
+
+@pytest.fixture
+def api_headers() -> dict[str, str]:
+    return {"X-API-Key": API_KEY}
 
 
 @pytest.fixture
 def mock_afip() -> MagicMock:
     client = MagicMock()
-    client.RegisterScopeThirteen.getTaxpayerDetails.return_value = {
+    client.get_padron.return_value = {
         "metadata": {"fechaHora": "2026-01-01T00:00:00.000Z"},
         "persona": {
             "idPersona": 20111111112,
@@ -18,7 +38,7 @@ def mock_afip() -> MagicMock:
             "tipoPersona": "JURIDICA",
         },
     }
-    client.RegisterInscriptionProof.getTaxpayerDetails.return_value = {
+    client.get_constancia.return_value = {
         "datosGenerales": {
             "idPersona": 20111111112,
             "razonSocial": "EMPRESA TEST SA",
@@ -35,6 +55,18 @@ def mock_afip() -> MagicMock:
             ]
         },
     }
+    client.ultimo_comprobante.return_value = {"CbteNro": 10}
+    client.solicitar_cae.return_value = {
+        "FeCabResp": {"Resultado": "A"},
+        "FeDetResp": {
+            "FECAEDetResponse": [
+                {"CAE": "12345678901234", "CAEFchVto": "20260730", "Resultado": "A"}
+            ]
+        },
+    }
+    client.consultar_comprobante.return_value = {"CbteDesde": 11, "CAE": "12345678901234"}
+    client.puntos_venta.return_value = [{"Nro": 1, "EmisionTipo": "CAE", "Bloqueado": "N"}]
+    client.constatar_comprobante.return_value = {"Resultado": "A", "FchProceso": "20260722"}
     return client
 
 

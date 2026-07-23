@@ -4,10 +4,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    afipsdk_access_token: str
+    api_key: str
     afip_cuit: str
     afip_cert_path: str = "./certs/cert.crt"
     afip_key_path: str = "./certs/key.key"
+    afip_ta_cache_dir: str = "./.cache/ta"
     afip_production: bool = False
     port: int = 3000
 

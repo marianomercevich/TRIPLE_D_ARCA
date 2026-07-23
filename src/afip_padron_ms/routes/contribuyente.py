@@ -1,13 +1,19 @@
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 
 from afip_padron_ms.afip_client import get_afip_client
+from afip_padron_ms.arca import ArcaClient
+from afip_padron_ms.auth import require_api_key
 from afip_padron_ms.fiscal import build_fiscal_summary
 from afip_padron_ms.schemas import ContribuyenteResponse, ErrorResponse, FiscalResponse
 from afip_padron_ms.utils import is_valid_cuit, normalize_cuit
 
-router = APIRouter(prefix="/api/contribuyente", tags=["contribuyente"])
+router = APIRouter(
+    prefix="/api/contribuyente",
+    tags=["contribuyente"],
+    dependencies=[Depends(require_api_key)],
+)
 
 
 @router.get(
@@ -15,6 +21,7 @@ router = APIRouter(prefix="/api/contribuyente", tags=["contribuyente"])
     response_model=ContribuyenteResponse,
     responses={
         400: {"model": ErrorResponse},
+        401: {"model": ErrorResponse},
         404: {"model": ErrorResponse},
         500: {"model": ErrorResponse},
     },
@@ -26,7 +33,7 @@ router = APIRouter(prefix="/api/contribuyente", tags=["contribuyente"])
 )
 def get_contribuyente(
     cuit: str,
-    afip: Annotated[Any, Depends(get_afip_client)],
+    arca: Annotated[ArcaClient, Depends(get_afip_client)],
 ) -> ContribuyenteResponse:
     normalized = normalize_cuit(cuit)
 
@@ -42,7 +49,7 @@ def get_contribuyente(
     cuit_int = int(normalized)
 
     try:
-        padron = afip.RegisterScopeThirteen.getTaxpayerDetails(cuit_int)
+        padron = arca.get_padron(cuit_int)
     except Exception as exc:
         raise HTTPException(
             status_code=500,
@@ -62,7 +69,7 @@ def get_contribuyente(
         )
 
     try:
-        constancia = afip.RegisterInscriptionProof.getTaxpayerDetails(cuit_int)
+        constancia = arca.get_constancia(cuit_int)
     except Exception as exc:
         raise HTTPException(
             status_code=500,

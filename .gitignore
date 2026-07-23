@@ -15,4 +15,7 @@ build/
 certs/*.crt
 certs/*.key
 certs/*.pem
+certs/*.csr
+certs/ta_cache/
+.cache/
 .DS_Store

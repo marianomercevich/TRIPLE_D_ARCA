@@ -1,15 +1,16 @@
 [project]
 name = "afip-padron-ms"
 version = "1.0.0"
-description = "Microservicio para consultar datos de contribuyentes en ARCA via AfipSDK (Padron A13)"
+description = "Gateway ARCA consumible: padron, constancia, WSFE y WSCDC"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 dependencies = [
-    "afip.py>=1.2.0",
+    "cryptography>=43.0.0",
     "fastapi>=0.115.0",
     "pydantic-settings>=2.6.0",
     "uvicorn[standard]>=0.32.0",
+    "zeep>=4.3.0",
 ]
 
 [project.optional-dependencies]
