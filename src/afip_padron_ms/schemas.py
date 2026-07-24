@@ -62,7 +62,7 @@ class ComprobanteCreateRequest(BaseModel):
     cuit_emisor: str = Field(description="CUIT del emisor (cliente con WS delegado)")
     cbte_tipo: int = Field(
         alias="cbteTipo",
-        description="Tipo comprobante: 1/6/11 factura A/B/C; 2/3/7/8/12/13 NC-ND",
+        description="Tipo: 1/6/11 factura; 2/3/7/8/12/13 NC-ND; 201-213 FCE MiPyME",
     )
     pto_vta: int = Field(alias="ptoVta")
     concepto: int = Field(description="1=Productos, 2=Servicios, 3=Productos y Servicios")
@@ -93,6 +93,11 @@ class ComprobanteCreateRequest(BaseModel):
         default=None,
         alias="cbtesAsoc",
         description="Comprobantes asociados (obligatorio en NC/ND)",
+    )
+    # Campos opcionales FCE MiPyME
+    opcionales: list[dict[str, Any]] | None = Field(
+        default=None,
+        description="Opcionales WSFE (ej. CBU, referencia FCE)",
     )
 
     model_config = {"populate_by_name": True}
@@ -136,3 +141,55 @@ class ConstatacionRequest(BaseModel):
 
 class ConstatacionResponse(BaseModel):
     data: dict[str, Any]
+
+
+class ArcaEjecutarRequest(BaseModel):
+    service: str = Field(description="Clave allowlist: wsfe, wsfex, wsct, wscpe, ...")
+    method: str = Field(description="Nombre del metodo SOAP")
+    wsid: str = Field(description="Service id WSAA (ej. wsfe, wsfex)")
+    cuit: str = Field(description="CUIT Auth / representado")
+    params: dict[str, Any] = Field(default_factory=dict)
+    inject_auth: bool = True
+    auth_style: str = Field(
+        default="wsfe",
+        description="wsfe | token_sign | auth_request | none",
+    )
+
+
+class ArcaEjecutarResponse(BaseModel):
+    service: str
+    method: str
+    data: dict[str, Any]
+
+
+class QrRequest(BaseModel):
+    fecha: str = Field(description="YYYY-MM-DD")
+    cuit: str
+    pto_vta: int = Field(alias="ptoVta")
+    tipo_cmp: int = Field(alias="tipoCmp")
+    nro_cmp: int = Field(alias="nroCmp")
+    importe: float
+    moneda: str = "PES"
+    ctz: float = 1
+    tipo_doc_rec: int | None = Field(default=None, alias="tipoDocRec")
+    nro_doc_rec: int | None = Field(default=None, alias="nroDocRec")
+    tipo_cod_aut: str = Field(default="E", alias="tipoCodAut")
+    cod_aut: str = Field(alias="codAut")
+
+    model_config = {"populate_by_name": True}
+
+
+class QrResponse(BaseModel):
+    payload: dict[str, Any]
+    url: str
+
+
+class ExportacionRequest(BaseModel):
+    cuit_emisor: str
+    cmp: dict[str, Any] = Field(description="Estructura Cmp de WSFEX FEXAuthorize")
+
+
+class VerticalCallRequest(BaseModel):
+    cuit: str
+    method: str
+    params: dict[str, Any] = Field(default_factory=dict)

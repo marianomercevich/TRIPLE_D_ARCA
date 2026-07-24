@@ -5,7 +5,15 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from afip_padron_ms import __version__
-from afip_padron_ms.routes import comprobantes_router, constataciones_router, contribuyente_router
+from afip_padron_ms.routes import (
+    arca_generic_router,
+    comprobantes_router,
+    constataciones_router,
+    contribuyente_router,
+    exportacion_router,
+    qr_router,
+    verticales_router,
+)
 from afip_padron_ms.schemas import ErrorResponse, HealthResponse
 
 logger = logging.getLogger(__name__)
@@ -13,16 +21,20 @@ logger = logging.getLogger(__name__)
 app = FastAPI(
     title="afip-padron-ms",
     description=(
-        "Gateway ARCA consumible (WSAA + SOAP). Sin UI: el sitio/ERP llama esta API. "
-        "Incluye padron/constancia, facturacion WSFE (A/B/C + NC/ND) y constatacion WSCDC. "
-        "Autenticacion: header X-API-Key o Authorization Bearer."
+        "Gateway ARCA consumible (WSAA + SOAP) para Triple D. "
+        "Padron, WSFE (A/B/C/NC/ND/MiPyME), WSFEX, WSCDC, turismo, carta de porte, "
+        "remito carnico, gateway generico y helper QR. Auth: X-API-Key o Bearer."
     ),
     version=__version__,
 )
 
 app.include_router(contribuyente_router)
+app.include_router(exportacion_router)
+app.include_router(qr_router)
 app.include_router(comprobantes_router)
 app.include_router(constataciones_router)
+app.include_router(arca_generic_router)
+app.include_router(verticales_router)
 
 
 @app.get("/health", response_model=HealthResponse, tags=["health"])

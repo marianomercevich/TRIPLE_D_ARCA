@@ -67,6 +67,15 @@ def mock_afip() -> MagicMock:
     client.consultar_comprobante.return_value = {"CbteDesde": 11, "CAE": "12345678901234"}
     client.puntos_venta.return_value = [{"Nro": 1, "EmisionTipo": "CAE", "Bloqueado": "N"}]
     client.constatar_comprobante.return_value = {"Resultado": "A", "FchProceso": "20260722"}
+    client.ejecutar_soap.return_value = {"Resultado": "A"}
+    client.wsct = MagicMock()
+    client.wsct.call.return_value = {"ok": True}
+    client.wscpe = MagicMock()
+    client.wscpe.call.return_value = {"ok": True}
+    client.wsremcarne = MagicMock()
+    client.wsremcarne.call.return_value = {"ok": True}
+    client.wsfex = MagicMock()
+    client.wsfex.autorizar.return_value = {"FEXResultAuth": {"Resultado": "A"}}
     return client
 
 

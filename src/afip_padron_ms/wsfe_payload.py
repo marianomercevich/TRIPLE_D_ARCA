@@ -75,6 +75,17 @@ def build_fecae_req(body: ComprobanteCreateRequest) -> dict[str, Any]:
             ]
         }
 
+    if body.opcionales:
+        det["Opcionales"] = {
+            "Opcional": [
+                {
+                    "Id": str(o.get("id") or o.get("Id")),
+                    "Valor": str(o.get("valor") or o.get("Valor")),
+                }
+                for o in body.opcionales
+            ]
+        }
+
     return {
         "FeCabReq": {
             "CantReg": 1,

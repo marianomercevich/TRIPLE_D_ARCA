@@ -1,7 +1,7 @@
 [project]
 name = "afip-padron-ms"
 version = "1.0.0"
-description = "Gateway ARCA consumible: padron, constancia, WSFE y WSCDC"
+description = "Gateway ARCA Triple D: padron, WSFE/WSFEX, WSCDC, verticales y SOAP generico"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }

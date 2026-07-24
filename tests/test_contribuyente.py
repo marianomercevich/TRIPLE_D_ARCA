@@ -70,3 +70,6 @@ def test_openapi_docs_available(client):
     assert "/api/comprobantes" in paths
     assert "/api/constataciones" in paths
     assert "/api/puntos-venta" in paths
+    assert "/api/arca/ejecutar" in paths
+    assert "/api/comprobantes/qr" in paths
+    assert "/api/turismo/ejecutar" in paths
