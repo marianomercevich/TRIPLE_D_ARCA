@@ -19,6 +19,7 @@ def test_normalize_cuit(raw: str, expected: str):
     ("cuit", "valid"),
     [
         ("20111111112", True),
+        ("20111111113", False),
         ("123", False),
         ("2011111111a", False),
     ],

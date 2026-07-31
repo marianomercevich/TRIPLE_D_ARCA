@@ -31,7 +31,7 @@ def test_get_contribuyente_invalid_cuit(client, api_headers):
 def test_get_contribuyente_not_found(mock_afip: MagicMock, client: TestClient, api_headers):
     mock_afip.get_padron.return_value = None
 
-    response = client.get("/api/contribuyente/20999999994", headers=api_headers)
+    response = client.get("/api/contribuyente/20111111112", headers=api_headers)
 
     assert response.status_code == 404
     assert response.json()["error"] == "No encontrado"
@@ -42,8 +42,9 @@ def test_get_contribuyente_afip_error(mock_afip: MagicMock, client: TestClient, 
 
     response = client.get("/api/contribuyente/20111111112", headers=api_headers)
 
-    assert response.status_code == 500
-    assert "ARCA no disponible" in response.json()["message"]
+    assert response.status_code == 502
+    assert response.json()["error"] == "Error en la consulta"
+    assert "ARCA" in response.json()["message"]
 
 
 def test_get_contribuyente_fiscal_error(mock_afip: MagicMock, client: TestClient, api_headers):
@@ -51,7 +52,7 @@ def test_get_contribuyente_fiscal_error(mock_afip: MagicMock, client: TestClient
 
     response = client.get("/api/contribuyente/20111111112", headers=api_headers)
 
-    assert response.status_code == 500
+    assert response.status_code == 502
     assert response.json()["error"] == "Error en la consulta fiscal"
 
 

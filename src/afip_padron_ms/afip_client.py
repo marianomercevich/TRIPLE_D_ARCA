@@ -23,6 +23,7 @@ def create_afip_client(settings: Settings | None = None) -> ArcaClient:
         key_path=key_path,
         production=settings.afip_production,
         cache_dir=Path(settings.afip_ta_cache_dir),
+        secrets_fernet_key=settings.secrets_fernet_key or None,
     )
 
 

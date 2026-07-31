@@ -2,10 +2,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from afip_padron_ms.acl import authorize_cuit, authorize_service
 from afip_padron_ms.afip_client import get_afip_client
 from afip_padron_ms.arca import ArcaClient
 from afip_padron_ms.auth import require_api_key
 from afip_padron_ms.config import get_settings
+from afip_padron_ms.principals import ApiPrincipal
 from afip_padron_ms.schemas import ConstatacionRequest, ConstatacionResponse, ErrorResponse
 from afip_padron_ms.utils import is_valid_cuit, normalize_cuit
 
@@ -19,7 +21,11 @@ router = APIRouter(
 @router.post(
     "",
     response_model=ConstatacionResponse,
-    responses={400: {"model": ErrorResponse}, 500: {"model": ErrorResponse}},
+    responses={
+        400: {"model": ErrorResponse},
+        403: {"model": ErrorResponse},
+        502: {"model": ErrorResponse},
+    },
     summary="Constatar comprobante (WSCDC)",
     description=(
         "Valida un comprobante electronico emitido (CAE/CAEA) via WSCDC. "
@@ -28,18 +34,20 @@ router = APIRouter(
 )
 def constatar_comprobante(
     body: ConstatacionRequest,
+    principal: Annotated[ApiPrincipal, Depends(require_api_key)],
     arca: Annotated[ArcaClient, Depends(get_afip_client)],
 ) -> ConstatacionResponse:
-    cuit_consulta_raw = body.cuit_consulta or get_settings().afip_cuit
-    cuit_consulta = normalize_cuit(cuit_consulta_raw)
-    cuit_emisor = normalize_cuit(body.cuit_emisor)
+    authorize_service(principal, "wscdc")
 
-    if not is_valid_cuit(cuit_consulta) or not is_valid_cuit(cuit_emisor):
+    cuit_consulta_raw = body.cuit_consulta or get_settings().afip_cuit
+    cuit_consulta = authorize_cuit(principal, cuit_consulta_raw, "cuit_consulta")
+    cuit_emisor = normalize_cuit(body.cuit_emisor)
+    if not is_valid_cuit(cuit_emisor):
         raise HTTPException(
             status_code=400,
             detail={
                 "error": "CUIT invalido",
-                "message": "cuit_consulta y cuitEmisor deben tener 11 digitos",
+                "message": "cuitEmisor debe ser un CUIT valido de 11 digitos",
             },
         )
 
@@ -62,8 +70,12 @@ def constatar_comprobante(
         data = arca.constatar_comprobante(int(cuit_consulta), cmp_req)
     except Exception as exc:
         raise HTTPException(
-            status_code=500,
-            detail={"error": "Error WSCDC", "message": str(exc)},
+            status_code=502,
+            detail={
+                "error": "Error WSCDC",
+                "message": "Fallo al comunicar con ARCA/WSCDC",
+                "details": {"reason": type(exc).__name__},
+            },
         ) from exc
 
     return ConstatacionResponse(data=data)

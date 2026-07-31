@@ -1,9 +1,12 @@
-from fastapi import APIRouter, Depends, HTTPException
+from typing import Annotated
 
+from fastapi import APIRouter, Depends
+
+from afip_padron_ms.acl import authorize_cuit, authorize_service
 from afip_padron_ms.auth import require_api_key
+from afip_padron_ms.principals import ApiPrincipal
 from afip_padron_ms.qr import build_afip_qr_payload, build_afip_qr_url
 from afip_padron_ms.schemas import ErrorResponse, QrRequest, QrResponse
-from afip_padron_ms.utils import is_valid_cuit, normalize_cuit
 
 router = APIRouter(
     prefix="/api/comprobantes",
@@ -15,16 +18,15 @@ router = APIRouter(
 @router.post(
     "/qr",
     response_model=QrResponse,
-    responses={400: {"model": ErrorResponse}},
+    responses={400: {"model": ErrorResponse}, 403: {"model": ErrorResponse}},
     summary="Generar payload y URL QR AFIP",
 )
-def generar_qr(body: QrRequest) -> QrResponse:
-    cuit = normalize_cuit(body.cuit)
-    if not is_valid_cuit(cuit):
-        raise HTTPException(
-            status_code=400,
-            detail={"error": "CUIT invalido", "message": "cuit debe tener 11 digitos"},
-        )
+def generar_qr(
+    body: QrRequest,
+    principal: Annotated[ApiPrincipal, Depends(require_api_key)],
+) -> QrResponse:
+    authorize_service(principal, "qr")
+    cuit = authorize_cuit(principal, body.cuit, "cuit")
 
     payload = build_afip_qr_payload(
         fecha=body.fecha,

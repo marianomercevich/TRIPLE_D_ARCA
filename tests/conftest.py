@@ -11,12 +11,18 @@ API_KEY = "test-api-key"
 
 
 @pytest.fixture(autouse=True)
-def _settings_env(monkeypatch: pytest.MonkeyPatch):
+def _settings_env(monkeypatch: pytest.MonkeyPatch, tmp_path):
     monkeypatch.setenv("API_KEY", API_KEY)
     monkeypatch.setenv("AFIP_CUIT", "20111111112")
     monkeypatch.setenv("AFIP_CERT_PATH", "./certs/cert.crt")
     monkeypatch.setenv("AFIP_KEY_PATH", "./certs/key.key")
     monkeypatch.setenv("AFIP_PRODUCTION", "false")
+    monkeypatch.setenv("ALLOWED_CUITS", "")
+    monkeypatch.setenv("ALLOWED_SERVICES", "*")
+    monkeypatch.setenv("API_CLIENTS_JSON", "")
+    monkeypatch.setenv("IDEMPOTENCY_DIR", str(tmp_path / "idempotency"))
+    monkeypatch.setenv("AUDIT_DIR", str(tmp_path / "audit"))
+    monkeypatch.setenv("APP_ENVIRONMENT", "test")
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()

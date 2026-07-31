@@ -25,18 +25,14 @@ SERVICES: dict[str, ServiceDef] = {
     "padron_a13": ServiceDef(
         key="padron_a13",
         wsid="ws_sr_padron_a13",
-        wsdl_homo=(
-            "https://awshomo.afip.gov.ar/sr-padron/webservices/personaServiceA13?WSDL"
-        ),
+        wsdl_homo=("https://awshomo.afip.gov.ar/sr-padron/webservices/personaServiceA13?WSDL"),
         wsdl_prod="https://aws.afip.gov.ar/sr-padron/webservices/personaServiceA13?WSDL",
         description="Padron A13",
     ),
     "constancia": ServiceDef(
         key="constancia",
         wsid="ws_sr_constancia_inscripcion",
-        wsdl_homo=(
-            "https://awshomo.afip.gov.ar/sr-padron/webservices/personaServiceA5?WSDL"
-        ),
+        wsdl_homo=("https://awshomo.afip.gov.ar/sr-padron/webservices/personaServiceA5?WSDL"),
         wsdl_prod="https://aws.afip.gov.ar/sr-padron/webservices/personaServiceA5?WSDL",
         description="Constancia de inscripcion",
     ),

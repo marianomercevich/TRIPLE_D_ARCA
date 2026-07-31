@@ -17,6 +17,8 @@ from zeep import Client
 
 from afip_padron_ms.arca.soap import make_transport
 from afip_padron_ms.arca.urls import get_endpoints
+from afip_padron_ms.file_lock import file_lock
+from afip_padron_ms.secrets_crypto import build_fernet, decrypt_text, encrypt_text
 
 logger = logging.getLogger(__name__)
 
@@ -113,12 +115,18 @@ def _ta_cache_path(cache_dir: Path, service: str) -> Path:
     return cache_dir / f"ta_{safe}.xml"
 
 
-def _load_cached_ta(cache_dir: Path, service: str) -> TicketAcceso | None:
+def _load_cached_ta(
+    cache_dir: Path,
+    service: str,
+    fernet=None,
+) -> TicketAcceso | None:
     path = _ta_cache_path(cache_dir, service)
     if not path.is_file():
         return None
     try:
-        ticket = _parse_login_ticket_response(path.read_text(encoding="utf-8"), service)
+        raw = path.read_text(encoding="utf-8")
+        xml_text = decrypt_text(fernet, raw)
+        ticket = _parse_login_ticket_response(xml_text, service)
         if ticket.is_valid:
             return ticket
         logger.info("TA cacheado expirado para %s", service)
@@ -127,9 +135,18 @@ def _load_cached_ta(cache_dir: Path, service: str) -> TicketAcceso | None:
     return None
 
 
-def _save_ta(cache_dir: Path, service: str, xml_text: str) -> None:
+def _save_ta(cache_dir: Path, service: str, xml_text: str, fernet=None) -> None:
     cache_dir.mkdir(parents=True, exist_ok=True)
-    _ta_cache_path(cache_dir, service).write_text(xml_text, encoding="utf-8")
+    payload = encrypt_text(fernet, xml_text)
+    path = _ta_cache_path(cache_dir, service)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(payload, encoding="utf-8")
+    tmp.replace(path)
+
+
+def _ta_lock_path(cache_dir: Path, service: str) -> Path:
+    safe = service.replace("/", "_")
+    return cache_dir / f"ta_{safe}.lock"
 
 
 class WsaaClient:
@@ -140,11 +157,13 @@ class WsaaClient:
         production: bool = False,
         cache_dir: Path | None = None,
         transport_timeout: int = 60,
+        secrets_fernet_key: str | None = None,
     ) -> None:
         self.cert_path = cert_path
         self.key_path = key_path
         self.production = production
         self.cache_dir = cache_dir or (cert_path.parent / "ta_cache")
+        self._fernet = build_fernet(secrets_fernet_key)
         self._endpoints = get_endpoints(production)
         self._transport = make_transport(transport_timeout)
         self._client: Client | None = None
@@ -160,26 +179,36 @@ class WsaaClient:
             cached = self._memory.get(service)
             if cached and cached.is_valid:
                 return cached
-            disk = _load_cached_ta(self.cache_dir, service)
-            if disk:
-                self._memory[service] = disk
-                return disk
 
-        cert_pem = self.cert_path.read_bytes()
-        key_pem = self.key_path.read_bytes()
-        tra = build_tra(service)
-        cms = sign_tra_cms(tra, cert_pem, key_pem)
+        with file_lock(_ta_lock_path(self.cache_dir, service)):
+            if not force:
+                cached = self._memory.get(service)
+                if cached and cached.is_valid:
+                    return cached
+                disk = _load_cached_ta(self.cache_dir, service, self._fernet)
+                if disk:
+                    self._memory[service] = disk
+                    return disk
 
-        logger.info("Solicitando TA WSAA para service=%s production=%s", service, self.production)
-        started = time.monotonic()
-        xml_response = self._soap().service.loginCms(cms)
-        elapsed = time.monotonic() - started
-        logger.info("WSAA loginCms OK en %.2fs para %s", elapsed, service)
+            cert_pem = self.cert_path.read_bytes()
+            key_pem = self.key_path.read_bytes()
+            tra = build_tra(service)
+            cms = sign_tra_cms(tra, cert_pem, key_pem)
 
-        if not isinstance(xml_response, str):
-            xml_response = str(xml_response)
+            logger.info(
+                "Solicitando TA WSAA para service=%s production=%s",
+                service,
+                self.production,
+            )
+            started = time.monotonic()
+            xml_response = self._soap().service.loginCms(cms)
+            elapsed = time.monotonic() - started
+            logger.info("WSAA loginCms OK en %.2fs para %s", elapsed, service)
 
-        ticket = _parse_login_ticket_response(xml_response, service)
-        self._memory[service] = ticket
-        _save_ta(self.cache_dir, service, xml_response)
-        return ticket
+            if not isinstance(xml_response, str):
+                xml_response = str(xml_response)
+
+            ticket = _parse_login_ticket_response(xml_response, service)
+            self._memory[service] = ticket
+            _save_ta(self.cache_dir, service, xml_response, self._fernet)
+            return ticket

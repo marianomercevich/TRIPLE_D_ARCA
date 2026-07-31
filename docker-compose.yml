@@ -5,10 +5,20 @@ services:
       - "3000:3000"
     env_file:
       - .env
+    environment:
+      AFIP_CERT_PATH: /app/certs/cert.crt
+      AFIP_KEY_PATH: /app/certs/key.key
+      AFIP_TA_CACHE_DIR: /app/.cache/ta
+      IDEMPOTENCY_DIR: /app/.cache/idempotency
+      AUDIT_DIR: /app/.cache/audit
     volumes:
       - ./certs:/app/certs:ro
       - ta_cache:/app/.cache/ta
+      - idempotency:/app/.cache/idempotency
+      - audit:/app/.cache/audit
     restart: unless-stopped
 
 volumes:
   ta_cache:
+  idempotency:
+  audit:

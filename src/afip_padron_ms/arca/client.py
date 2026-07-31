@@ -23,6 +23,7 @@ class ArcaClient:
         key_path: Path,
         production: bool = False,
         cache_dir: Path | None = None,
+        secrets_fernet_key: str | None = None,
     ) -> None:
         self.cuit = cuit
         self.production = production
@@ -31,10 +32,9 @@ class ArcaClient:
             key_path=key_path,
             production=production,
             cache_dir=cache_dir,
+            secrets_fernet_key=secrets_fernet_key,
         )
-        self.padron = PadronA13Client(
-            wsaa=self.wsaa, cuit_representada=cuit, production=production
-        )
+        self.padron = PadronA13Client(wsaa=self.wsaa, cuit_representada=cuit, production=production)
         self.constancia = ConstanciaClient(
             wsaa=self.wsaa, cuit_representada=cuit, production=production
         )
@@ -60,17 +60,13 @@ class ArcaClient:
     ) -> dict[str, Any] | None:
         return self.wsfe.consultar_comprobante(cuit_emisor, cbte_tipo, pto_vta, cbte_nro)
 
-    def ultimo_comprobante(
-        self, cuit_emisor: int, cbte_tipo: int, pto_vta: int
-    ) -> dict[str, Any]:
+    def ultimo_comprobante(self, cuit_emisor: int, cbte_tipo: int, pto_vta: int) -> dict[str, Any]:
         return self.wsfe.ultimo_autorizado(cuit_emisor, cbte_tipo, pto_vta)
 
     def puntos_venta(self, cuit_emisor: int) -> list[dict[str, Any]]:
         return self.wsfe.puntos_venta(cuit_emisor)
 
-    def constatar_comprobante(
-        self, cuit_consulta: int, cmp_req: dict[str, Any]
-    ) -> dict[str, Any]:
+    def constatar_comprobante(self, cuit_consulta: int, cmp_req: dict[str, Any]) -> dict[str, Any]:
         return self.wscdc.constatar(cuit_consulta, cmp_req)
 
     def ejecutar_soap(self, **kwargs: Any) -> dict[str, Any]:

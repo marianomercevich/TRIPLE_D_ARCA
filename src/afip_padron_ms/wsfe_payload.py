@@ -42,9 +42,7 @@ def build_fecae_req(body: ComprobanteCreateRequest) -> dict[str, Any]:
 
     if body.iva:
         det["Iva"] = {
-            "AlicIva": [
-                {"Id": a.id, "BaseImp": a.base_imp, "Importe": a.importe} for a in body.iva
-            ]
+            "AlicIva": [{"Id": a.id, "BaseImp": a.base_imp, "Importe": a.importe} for a in body.iva]
         }
 
     if body.tributos:
