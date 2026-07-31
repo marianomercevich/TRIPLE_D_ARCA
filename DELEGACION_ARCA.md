@@ -100,24 +100,41 @@ ARCA  →  WebServices  →  <nombre del servicio>
 
 1. Abrir el ícono / agrupación **ARCA** (ex AFIP). No elegir otro organismo.
 2. Entrar en **WebServices** (a veces aparece como “Web Services”).
-3. Buscar y seleccionar el servicio. Todos los de este backend viven ahí,
-   **incluido Padrón A13 y Constancia de Inscripción**.
+3. **Marcar / seleccionar solo el servicio que desean habilitar** en esa
+   relación. No se habilitan todos de una vez: hay que crear **una relación por
+   cada servicio** (Paso 7).
 
-| Nombre en pantalla (aprox.) | ID técnico WSAA | Notas |
-|-----------------------------|-----------------|-------|
-| **Facturación Electrónica** | `wsfe` | El más usado; a veces “Factura Electrónica”. |
-| **Factura Electrónica de exportación** | `wsfex` | |
-| **Constatación de Comprobantes (WSCDCV1)** | `wscdc` | |
-| **Consulta a Padrón Alcance 13** | `ws_sr_padron_a13` | También puede figurar como “WS de Consulta Padrón A13”. |
-| **Consulta a Padrón Constancia de Inscripción** | `ws_sr_constancia_inscripcion` | No elegir el antiguo Alcance 5 (`ws_sr_padron_a5`). |
-| **Web Service Turismo / Comprobantes de Turismo** | `wsct` | |
-| **Carta de Porte Electrónica (WSCPE)** | `wscpe` | |
-| **Remito Electrónico Cárnico** | `wsremcarne` | |
+Todos estos servicios están bajo **ARCA → WebServices**, incluido el padrón:
 
-Los rótulos de la UI pueden variar un poco; confirmar por la descripción o el
-ID. Si no aparece el servicio bajo **ARCA → WebServices**, no está en otro
-aplicativo del listado: revisar filtros o que el usuario tenga permisos de
-Administrador de Relaciones.
+| Si necesitan… | Marcar en pantalla (aprox.) | ID técnico |
+|---------------|-----------------------------|------------|
+| Emitir facturas A/B/C, NC, ND, FCE | **Facturación Electrónica** | `wsfe` |
+| Facturas de exportación | **Factura Electrónica de exportación** | `wsfex` |
+| Validar CAE de comprobantes recibidos | **Constatación de Comprobantes (WSCDCV1)** | `wscdc` |
+| Consultar datos de un CUIT (padrón) | **Consulta a Padrón Alcance 13** | `ws_sr_padron_a13` |
+| Condición IVA / impuestos / constancia | **Consulta a Padrón Constancia de Inscripción** | `ws_sr_constancia_inscripcion` |
+| Comprobantes de turismo | **Web Service Turismo / Comprobantes de Turismo** | `wsct` |
+| Carta de porte electrónica | **Carta de Porte Electrónica (WSCPE)** | `wscpe` |
+| Remito electrónico cárnico | **Remito Electrónico Cárnico** | `wsremcarne` |
+
+Recomendado para el uso típico del gateway SET API (contribuyente + facturación):
+
+1. Marcar **Facturación Electrónica** (`wsfe`) → confirmar esa relación.
+2. Volver a Nueva Relación y marcar **Consulta a Padrón Alcance 13**.
+3. Volver a Nueva Relación y marcar **Consulta a Padrón Constancia de Inscripción**.
+
+Agregar los demás solo si el cliente los usa (exportación, constatación,
+turismo, CPE, remito).
+
+Notas:
+
+- Padrón A13 y Constancia están en el **mismo aplicativo ARCA / WebServices**
+  que Facturación Electrónica; no buscarlos en otro organismo.
+- No elegir el antiguo **Alcance 5** (`ws_sr_padron_a5`): está deprecado.
+- Los rótulos de la UI pueden variar (p. ej. “WS de Consulta Padrón A13”);
+  confirmar por la descripción o el ID.
+- Si no aparece bajo **ARCA → WebServices**, revisar filtros o permisos de
+  Administrador de Relaciones.
 
 ### Paso 5: designar a SET API
 
@@ -148,18 +165,25 @@ Representante: CUIT de SET API
 
 ### Paso 7: repetir por cada servicio
 
-Volver a **Nueva Relación** y repetir los pasos 3 a 6 para cada WSN. ARCA genera
-una relación y constancia separada por servicio.
+Volver a **Nueva Relación** y repetir los pasos 3 a 6 para **cada** WSN que
+quieran habilitar. ARCA genera una relación y constancia separada por servicio.
+
+Ejemplo: si el cliente pide facturar y consultar CUIT, deben quedar al menos
+tres relaciones marcadas/confirmadas:
+
+1. Facturación Electrónica  
+2. Consulta a Padrón Alcance 13  
+3. Consulta a Padrón Constancia de Inscripción  
 
 Checklist del cliente:
 
 - [ ] Entró como administrador del CUIT correcto.
 - [ ] Seleccionó al cliente como representado.
-- [ ] Seleccionó el servicio correcto.
+- [ ] Marcó el servicio correcto en **ARCA → WebServices**.
 - [ ] Ingresó el CUIT correcto de SET API.
 - [ ] Confirmó la relación.
 - [ ] Guardó F.3283/E.
-- [ ] Repitió el proceso para cada servicio.
+- [ ] Repitió el proceso para cada servicio que desea habilitar.
 - [ ] Avisó a SET API que las designaciones están pendientes de aceptación.
 
 ---
