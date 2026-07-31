@@ -199,7 +199,8 @@ Realizarlo como Administrador de Relaciones del CUIT titular:
 2. Elegir como representado al CUIT que utilizará el WSN.
 3. Seleccionar **Nueva Relación**.
 4. Presionar **Buscar** en Servicio.
-5. Abrir la agrupación de Web Services.
+5. Abrir **ARCA** → **WebServices** (mismo lugar para facturación, padrón,
+   constancia y el resto de WSN de este backend).
 6. Seleccionar el servicio requerido.
 7. En Representante elegir el **Computador Fiscal** asociado al certificado.
 8. Revisar representado, servicio y computador.
@@ -213,7 +214,7 @@ El Administrador de Relaciones del **cliente** realiza:
 1. Ingresar a Administrador de Relaciones.
 2. Elegir como representado al CUIT del cliente.
 3. Seleccionar **Nueva Relación**.
-4. Buscar y seleccionar el Web Service.
+4. Buscar el servicio en **ARCA → WebServices** y seleccionarlo.
 5. En Representante ingresar el CUIT de SET API/proveedor.
 6. Confirmar la delegación.
 7. Guardar la constancia F.3283/E.
@@ -236,6 +237,12 @@ Repetir todo el circuito por cada WSN que el cliente delegue.
 ## 6. Habilitación específica de cada servicio
 
 ## 6.1 Facturación Electrónica — `wsfe`
+
+Ubicación en Administrador de Relaciones:
+
+```text
+ARCA → WebServices → Facturación Electrónica
+```
 
 Nombre a buscar:
 
@@ -367,6 +374,16 @@ Checklist:
 
 ## 6.4 Padrón Alcance 13 — `ws_sr_padron_a13`
 
+Ubicación en Administrador de Relaciones:
+
+```text
+ARCA → WebServices → Consulta a Padrón Alcance 13
+```
+
+(También puede figurar como “WS de Consulta Padrón A13”.) Está en el **mismo
+aplicativo ARCA / WebServices** que Facturación Electrónica; no hay que buscarlo
+en otro organismo.
+
 Nombre a buscar:
 
 ```text
@@ -402,6 +419,14 @@ Checklist:
 - [ ] Constancia también habilitada para usar el endpoint combinado.
 
 ## 6.5 Constancia de Inscripción — `ws_sr_constancia_inscripcion`
+
+Ubicación en Administrador de Relaciones:
+
+```text
+ARCA → WebServices → Consulta a Padrón Constancia de Inscripción
+```
+
+Mismo aplicativo que el resto de Web Services ARCA.
 
 Nombre a buscar:
 

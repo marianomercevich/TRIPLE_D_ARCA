@@ -88,26 +88,36 @@ que será representado.
 
 1. Seleccionar **Nueva Relación**.
 2. Revisar que el **Representado** sea el CUIT del cliente.
-3. En Servicio, presionar **Buscar**.
-4. Abrir la agrupación de servicios de ARCA.
-5. Entrar en la categoría de **Web Services**.
+3. En **Servicio**, presionar **Buscar**.
 
 ### Paso 4: elegir el servicio
 
-Buscar y seleccionar uno de estos nombres:
+En el buscador de servicios la navegación es siempre:
 
-- **Facturación Electrónica** — ID técnico `wsfe`.
-- **Factura Electrónica de exportación** — `wsfex`.
-- **Constatación de Comprobantes (WSCDCV1)** — `wscdc`.
-- **Consulta a Padrón Alcance 13** — `ws_sr_padron_a13`.
-- **Consulta a Padrón Constancia de Inscripción** —
-  `ws_sr_constancia_inscripcion`.
-- **Web Service Turismo / Comprobantes de Turismo** — `wsct`.
-- **Carta de Porte Electrónica (WSCPE)** — `wscpe`.
-- **Remito Electrónico Cárnico** — `wsremcarne`.
+```text
+ARCA  →  WebServices  →  <nombre del servicio>
+```
 
-Los nombres pueden variar levemente en la interfaz. Confirmar el ID o la
-descripción antes de continuar.
+1. Abrir el ícono / agrupación **ARCA** (ex AFIP). No elegir otro organismo.
+2. Entrar en **WebServices** (a veces aparece como “Web Services”).
+3. Buscar y seleccionar el servicio. Todos los de este backend viven ahí,
+   **incluido Padrón A13 y Constancia de Inscripción**.
+
+| Nombre en pantalla (aprox.) | ID técnico WSAA | Notas |
+|-----------------------------|-----------------|-------|
+| **Facturación Electrónica** | `wsfe` | El más usado; a veces “Factura Electrónica”. |
+| **Factura Electrónica de exportación** | `wsfex` | |
+| **Constatación de Comprobantes (WSCDCV1)** | `wscdc` | |
+| **Consulta a Padrón Alcance 13** | `ws_sr_padron_a13` | También puede figurar como “WS de Consulta Padrón A13”. |
+| **Consulta a Padrón Constancia de Inscripción** | `ws_sr_constancia_inscripcion` | No elegir el antiguo Alcance 5 (`ws_sr_padron_a5`). |
+| **Web Service Turismo / Comprobantes de Turismo** | `wsct` | |
+| **Carta de Porte Electrónica (WSCPE)** | `wscpe` | |
+| **Remito Electrónico Cárnico** | `wsremcarne` | |
+
+Los rótulos de la UI pueden variar un poco; confirmar por la descripción o el
+ID. Si no aparece el servicio bajo **ARCA → WebServices**, no está en otro
+aplicativo del listado: revisar filtros o que el usuario tenga permisos de
+Administrador de Relaciones.
 
 ### Paso 5: designar a SET API
 
